@@ -29,54 +29,6 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      top: 0 !important;
-    }
-
-    /* Sembunyikan banner, popup rating & tooltip bawaan Google Translate */
-    .goog-te-banner-frame.skiptranslate,
-    iframe.goog-te-banner-frame,
-    .VIpgJd-ZVi9od-ORHb-OEVmcd,
-    .goog-te-balloon-frame,
-    #goog-gt-tt,
-    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
-    .VIpgJd-ZVi9od-yAWNEb-L7lbkb {
-      display: none !important;
-      visibility: hidden !important;
-    }
-
-    /* Hilangkan highlight biru saat kursor melewati teks */
-    .goog-text-highlight {
-      background-color: transparent !important;
-      box-shadow: none !important;
-    }
-
-    #google_translate_element {
-      display: inline-flex;
-      align-items: center;
-    }
-
-    .goog-te-gadget {
-      font-size: 0 !important;
-      color: transparent !important;
-      display: flex !important;
-      align-items: center;
-    }
-
-    .goog-te-gadget span,
-    .goog-te-gadget a {
-      display: none !important;
-    }
-
-    .goog-te-combo {
-      background: var(--surface-hover) !important;
-      color: var(--text) !important;
-      border: 1px solid var(--border) !important;
-      border-radius: 8px !important;
-      padding: 6px 10px !important;
-      font-size: 0.82rem !important;
-      cursor: pointer !important;
-      outline: none !important;
-      margin: 0 !important;
     }
 
     header {
@@ -309,14 +261,13 @@
     <div class="brand">
       <div class="live-dot"></div>
       <div>
-        <h1 class="notranslate">Live TV &amp; IPTV Online</h1>
-        <span>Otomatis online • Auto Translate ke Bahasa Indonesia</span>
+        <h1>Live TV &amp; IPTV Online</h1>
+        <span>Otomatis online • 45+ Negara &amp; Kategori • Adaptif Kecepatan</span>
       </div>
     </div>
     <div class="header-actions">
       <button class="tab-btn active" id="tabYt" onclick="switchMode('yt')">📺 TV Resmi</button>
       <button class="tab-btn" id="tabIptv" onclick="switchMode('iptv')">🌍 IPTV Global</button>
-      <div id="google_translate_element" title="Terjemahkan otomatis ke Indonesia"></div>
       <button onclick="toggleFullscreen()">⛶ Layar Penuh</button>
     </div>
   </header>
@@ -325,16 +276,76 @@
     <div class="scan-group">
       <span class="scan-label">Negara:</span>
       <select id="countrySelect">
-        <option value="id">Indonesia (ID)</option>
-        <option value="my">Malaysia (MY)</option>
-        <option value="sg">Singapura (SG)</option>
-        <option value="jp">Jepang (JP)</option>
-        <option value="kr">Korea Selatan (KR)</option>
-        <option value="sa">Arab Saudi (SA)</option>
-        <option value="tr">Turki (TR)</option>
-        <option value="us">Amerika Serikat (US)</option>
-        <option value="gb">Inggris (UK)</option>
-        <option value="de">Jerman (DE)</option>
+        <optgroup label="Asia Tenggara">
+          <option value="id">Indonesia (ID)</option>
+          <option value="my">Malaysia (MY)</option>
+          <option value="sg">Singapura (SG)</option>
+          <option value="th">Thailand (TH)</option>
+          <option value="ph">Filipina (PH)</option>
+          <option value="vn">Vietnam (VN)</option>
+          <option value="bn">Brunei (BN)</option>
+          <option value="kh">Kamboja (KH)</option>
+          <option value="mm">Myanmar (MM)</option>
+        </optgroup>
+        <optgroup label="Asia Timur & Selatan">
+          <option value="jp">Jepang (JP)</option>
+          <option value="kr">Korea Selatan (KR)</option>
+          <option value="cn">China (CN)</option>
+          <option value="tw">Taiwan (TW)</option>
+          <option value="hk">Hong Kong (HK)</option>
+          <option value="in">India (IN)</option>
+          <option value="pk">Pakistan (PK)</option>
+          <option value="bd">Bangladesh (BD)</option>
+          <option value="lk">Sri Lanka (LK)</option>
+        </optgroup>
+        <optgroup label="Timur Tengah">
+          <option value="sa">Arab Saudi (SA)</option>
+          <option value="ae">Uni Emirat Arab (AE)</option>
+          <option value="qa">Qatar (QA)</option>
+          <option value="kw">Kuwait (KW)</option>
+          <option value="om">Oman (OM)</option>
+          <option value="jo">Yordania (JO)</option>
+          <option value="eg">Mesir (EG)</option>
+          <option value="tr">Turki (TR)</option>
+          <option value="ir">Iran (IR)</option>
+        </optgroup>
+        <optgroup label="Eropa">
+          <option value="gb">Inggris (UK)</option>
+          <option value="de">Jerman (DE)</option>
+          <option value="fr">Prancis (FR)</option>
+          <option value="it">Italia (IT)</option>
+          <option value="es">Spanyol (ES)</option>
+          <option value="pt">Portugal (PT)</option>
+          <option value="nl">Belanda (NL)</option>
+          <option value="be">Belgia (BE)</option>
+          <option value="ch">Swiss (CH)</option>
+          <option value="at">Austria (AT)</option>
+          <option value="se">Swedia (SE)</option>
+          <option value="no">Norwegia (NO)</option>
+          <option value="dk">Denmark (DK)</option>
+          <option value="pl">Polandia (PL)</option>
+          <option value="ru">Rusia (RU)</option>
+          <option value="ua">Ukraina (UA)</option>
+          <option value="gr">Yunani (GR)</option>
+        </optgroup>
+        <optgroup label="Amerika">
+          <option value="us">Amerika Serikat (US)</option>
+          <option value="ca">Kanada (CA)</option>
+          <option value="br">Brasil (BR)</option>
+          <option value="ar">Argentina (AR)</option>
+          <option value="mx">Meksiko (MX)</option>
+          <option value="cl">Chili (CL)</option>
+          <option value="co">Kolombia (CO)</option>
+          <option value="pe">Peru (PE)</option>
+        </optgroup>
+        <optgroup label="Oseania & Afrika">
+          <option value="au">Australia (AU)</option>
+          <option value="nz">Selandia Baru (NZ)</option>
+          <option value="za">Afrika Selatan (ZA)</option>
+          <option value="ng">Nigeria (NG)</option>
+          <option value="ma">Maroko (MA)</option>
+          <option value="ke">Kenya (KE)</option>
+        </optgroup>
       </select>
       <button class="scan-btn" id="scanCountryBtn" onclick="scanByCountry()">⚡ Cari</button>
 
@@ -345,8 +356,14 @@
         <option value="movies">Film</option>
         <option value="entertainment">Hiburan</option>
         <option value="education">Edukasi</option>
+        <option value="documentary">Dokumenter</option>
         <option value="kids">Anak</option>
+        <option value="music">Musik</option>
         <option value="religious">Religi</option>
+        <option value="science">Sains</option>
+        <option value="lifestyle">Gaya Hidup</option>
+        <option value="travel">Wisata</option>
+        <option value="cooking">Kuliner</option>
       </select>
       <button class="scan-btn" id="scanCatBtn" onclick="scanByCategory()">⚡ Cari</button>
     </div>
@@ -374,13 +391,13 @@
 
       <div class="status-bar">
         <div class="now-info">
-          <h2 id="currentTitle" class="notranslate">Memuat siaran...</h2>
+          <h2 id="currentTitle">Memuat siaran...</h2>
           <p id="currentDesc">Siaran resmi TV Indonesia &amp; IPTV adaptif.</p>
         </div>
         <div class="controls-group">
-          <span class="speed-pill notranslate" id="speedIndicator">Koneksi: Stabil</span>
+          <span class="speed-pill" id="speedIndicator">Koneksi: Stabil</span>
           <a id="openYtLink" class="yt-link-btn" href="#" target="_blank" rel="noopener" style="display:none;">↗ Buka di YouTube</a>
-          <select id="qualitySelect" class="notranslate" onchange="changeQuality(this.value)" style="display:none;">
+          <select id="qualitySelect" onchange="changeQuality(this.value)" style="display:none;">
             <option value="-1">Kualitas: Auto</option>
           </select>
           <button onclick="playNextChannel()">⏭ Berikutnya</button>
@@ -397,30 +414,6 @@
       <div class="channel-list" id="channelList"></div>
     </aside>
   </main>
-
-  <script type="text/javascript">
-    if (!document.cookie.includes('googtrans=')) {
-      document.cookie = "googtrans=/auto/id; path=/";
-    }
-
-    function googleTranslateElementInit() {
-      new google.translate.TranslateElement({
-        pageLanguage: 'auto',
-        includedLanguages: 'id,en,ms,ar,ja,ko,zh-CN,es,fr,de,tr,ru',
-        layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
-        autoDisplay: false
-      }, 'google_translate_element');
-
-      setTimeout(() => {
-        const select = document.querySelector('.goog-te-combo');
-        if (select && select.value !== 'id') {
-          select.value = 'id';
-          select.dispatchEvent(new Event('change'));
-        }
-      }, 1000);
-    }
-  </script>
-  <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
   <script>
     if (window.location.protocol === "file:") {
@@ -555,14 +548,14 @@
       listEl.innerHTML = filtered.map(ch => {
         const initials = ch.name.slice(0, 2).toUpperCase();
         const logoHtml = ch.logo
-          ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback notranslate" style="display:none;">${initials}</div>`
-          : `<div class="ch-logo-fallback notranslate">${initials}</div>`;
+          ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback" style="display:none;">${initials}</div>`
+          : `<div class="ch-logo-fallback">${initials}</div>`;
         return `
           <div class="channel-item ${ch.url === activeUrl ? 'active' : ''} ${deadUrls.has(ch.url) ? 'dead' : ''}"
                onclick='playChannel(${JSON.stringify(ch)})'>
             ${logoHtml}
             <div class="ch-info">
-              <div class="ch-name notranslate">${ch.name}</div>
+              <div class="ch-name">${ch.name}</div>
               <div class="ch-meta">${ch.category}${deadUrls.has(ch.url) ? ' • Offline' : ''}</div>
             </div>
           </div>`;
@@ -600,7 +593,7 @@
         openYtLink.style.display = "inline-flex";
         openYtLink.href = `https://www.youtube.com/channel/${ch.url}/live`;
         speedPill.textContent = "Sumber: YouTube Live";
-        speedPill.className = "speed-pill fast notranslate";
+        speedPill.className = "speed-pill fast";
       } else {
         ytFrame.src = "";
         ytFrame.style.display = "none";
@@ -634,7 +627,7 @@
             if (sec > 0 && s.total > 0) {
               const mbps = (s.total * 8) / sec / 1_000_000;
               speedPill.textContent = mbps >= 1 ? `${mbps.toFixed(1)} Mbps` : `${Math.round(mbps * 1000)} Kbps`;
-              speedPill.className = mbps >= 1 ? "speed-pill fast notranslate" : "speed-pill slow notranslate";
+              speedPill.className = mbps >= 1 ? "speed-pill fast" : "speed-pill slow";
             }
           });
 
