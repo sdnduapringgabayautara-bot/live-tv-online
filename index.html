@@ -80,6 +80,13 @@
       font-weight: 700;
     }
 
+    button.sport-btn.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+      font-weight: 700;
+    }
+
     button.scan-btn {
       background: rgba(34, 197, 94, 0.14);
       border-color: var(--green);
@@ -262,18 +269,19 @@
       <div class="live-dot"></div>
       <div>
         <h1>Live TV &amp; IPTV Online</h1>
-        <span>Otomatis online • 45+ Negara &amp; Kategori • Adaptif Kecepatan</span>
+        <span>Otomatis online • Sport &amp; Bola • 45+ Negara • Adaptif</span>
       </div>
     </div>
     <div class="header-actions">
       <button class="tab-btn active" id="tabYt" onclick="switchMode('yt')">📺 TV Resmi</button>
+      <button class="tab-btn sport-btn" id="tabSport" onclick="switchMode('sport')">⚽ Sport &amp; Bola</button>
       <button class="tab-btn" id="tabIptv" onclick="switchMode('iptv')">🌍 IPTV Global</button>
       <button onclick="toggleFullscreen()">⛶ Layar Penuh</button>
     </div>
   </header>
 
   <div class="auto-scan-bar" id="iptvControls" style="display:none;">
-    <div class="scan-group">
+    <div class="scan-group" id="countryCatGroup">
       <span class="scan-label">Negara:</span>
       <select id="countrySelect">
         <optgroup label="Asia Tenggara">
@@ -351,8 +359,8 @@
 
       <span class="scan-label" style="margin-left:6px;">Kategori:</span>
       <select id="categoryScanSelect">
+        <option value="sports">Olahraga (Sports)</option>
         <option value="news">Berita</option>
-        <option value="sports">Olahraga</option>
         <option value="movies">Film</option>
         <option value="entertainment">Hiburan</option>
         <option value="education">Edukasi</option>
@@ -367,6 +375,17 @@
         <option value="undefined">Uncategorized (Lainnya)</option>
       </select>
       <button class="scan-btn" id="scanCatBtn" onclick="scanByCategory()">⚡ Cari</button>
+    </div>
+
+    <!-- Filter cepat khusus mode Sport & Bola -->
+    <div class="scan-group" id="sportQuickFilters" style="display:none;">
+      <span class="scan-label">Filter Sport:</span>
+      <button class="cat-btn active" onclick="setSportFilter('', this)">Semua</button>
+      <button class="cat-btn" onclick="setSportFilter('football|soccer|futsal|goal|liga|uefa|fifa|laliga|bundesliga', this)">⚽ Sepak Bola</button>
+      <button class="cat-btn" onclick="setSportFilter('racing|motor|f1|moto|rally|nascar|speed', this)">🏎 Balap / F1</button>
+      <button class="cat-btn" onclick="setSportFilter('basket|nba|hoops', this)">🏀 Basket</button>
+      <button class="cat-btn" onclick="setSportFilter('fight|boxing|ufc|mma|wrestl', this)">🥊 Fight / MMA</button>
+      <button class="cat-btn" onclick="setSportFilter('tennis|golf|cricket|rugby|volley', this)">🎾 Lainnya</button>
     </div>
 
     <div class="scan-group">
@@ -407,7 +426,7 @@
     </section>
 
     <aside>
-      <input type="text" id="searchInput" class="search-box" placeholder="Cari saluran..." oninput="renderChannels()" />
+      <input type="text" id="searchInput" class="search-box" placeholder="Cari saluran (misal: football, soccer, sport)..." oninput="renderChannels()" />
       <div class="categories" id="categoryBar"></div>
       <div class="list-meta">
         <span id="channelCount">0 saluran</span>
@@ -433,8 +452,10 @@
       { name: "Rodja TV", category: "Religi", type: "yt", url: "UC25pR2L6dK3S8sW2H0v2n6w" }
     ];
 
-    let mode = "yt";
+    let mode = "yt"; // 'yt' | 'sport' | 'iptv'
     let iptvChannels = [];
+    let sportChannels = [];
+    let sportFilterRegex = "";
     let currentCategory = "Semua";
     let activeUrl = null;
     let deadUrls = new Set();
@@ -442,23 +463,69 @@
     let skipTimer = null;
 
     function getActiveList() {
-      return mode === "yt" ? officialChannels : iptvChannels;
+      if (mode === "yt") return officialChannels;
+      if (mode === "sport") return sportChannels;
+      return iptvChannels;
     }
 
     function switchMode(newMode) {
       mode = newMode;
       document.getElementById("tabYt").classList.toggle("active", mode === "yt");
+      document.getElementById("tabSport").classList.toggle("active", mode === "sport");
       document.getElementById("tabIptv").classList.toggle("active", mode === "iptv");
-      document.getElementById("iptvControls").style.display = mode === "iptv" ? "flex" : "none";
-      document.getElementById("qualitySelect").style.display = mode === "iptv" ? "inline-block" : "none";
+
+      const isHlsMode = mode === "iptv" || mode === "sport";
+      document.getElementById("iptvControls").style.display = isHlsMode ? "flex" : "none";
+      document.getElementById("countryCatGroup").style.display = mode === "iptv" ? "flex" : "none";
+      document.getElementById("sportQuickFilters").style.display = mode === "sport" ? "flex" : "none";
+      document.getElementById("qualitySelect").style.display = isHlsMode ? "inline-block" : "none";
+
       currentCategory = "Semua";
       hideError();
 
-      if (mode === "iptv" && iptvChannels.length === 0) {
-        scanByCountry();
+      if (mode === "sport") {
+        if (sportChannels.length === 0) {
+          loadSportsPlaylist();
+        } else {
+          renderCategories();
+          renderChannels();
+        }
+      } else if (mode === "iptv") {
+        if (iptvChannels.length === 0) {
+          scanByCountry();
+        } else {
+          renderCategories();
+          renderChannels();
+        }
       } else {
         renderCategories();
         renderChannels();
+      }
+    }
+
+    function setSportFilter(regexStr, btnEl) {
+      sportFilterRegex = regexStr;
+      document.querySelectorAll("#sportQuickFilters .cat-btn").forEach(b => b.classList.remove("active"));
+      btnEl.classList.add("active");
+      renderChannels();
+    }
+
+    async function loadSportsPlaylist() {
+      const btn = document.getElementById("tabSport");
+      const orig = btn.textContent;
+      btn.textContent = "⏳ Memuat Sport...";
+      hideError();
+      try {
+        const res = await fetch(`${BASE_IPTV_ORG}/categories/sports.m3u`);
+        if (!res.ok) throw new Error("Gagal mengambil daftar olahraga.");
+        sportChannels = parseM3U(await res.text());
+        currentCategory = "Semua";
+        renderCategories();
+        renderChannels();
+      } catch (err) {
+        showError("Gagal memuat daftar Sport: " + err.message);
+      } finally {
+        btn.textContent = orig;
       }
     }
 
@@ -522,10 +589,13 @@
 
     function getFiltered() {
       const key = document.getElementById("searchInput").value.toLowerCase().trim();
+      const re = (mode === "sport" && sportFilterRegex) ? new RegExp(sportFilterRegex, "i") : null;
+
       return getActiveList().filter(ch => {
         const matchCat = currentCategory === "Semua" || ch.category === currentCategory;
         const matchKey = ch.name.toLowerCase().includes(key) || ch.category.toLowerCase().includes(key);
-        return matchCat && matchKey;
+        const matchSport = !re || re.test(ch.name) || re.test(ch.category);
+        return matchCat && matchKey && matchSport;
       });
     }
 
