@@ -364,6 +364,7 @@
         <option value="lifestyle">Gaya Hidup</option>
         <option value="travel">Wisata</option>
         <option value="cooking">Kuliner</option>
+        <option value="undefined">Uncategorized (Lainnya)</option>
       </select>
       <button class="scan-btn" id="scanCatBtn" onclick="scanByCategory()">⚡ Cari</button>
     </div>
@@ -472,10 +473,11 @@
           const nameMatch = line.match(/,(.*)$/);
           const groupMatch = line.match(/group-title="([^"]*)"/i);
           const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          let rawCat = groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : "Umum";
+          let rawCat = groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : "Uncategorized";
+          if (rawCat.toLowerCase() === "undefined") rawCat = "Uncategorized";
           currentMeta = {
             name: nameMatch ? nameMatch[1].trim() : "Saluran",
-            category: rawCat.split(";")[0].trim() || "Umum",
+            category: rawCat.split(";")[0].trim() || "Uncategorized",
             logo: logoMatch ? logoMatch[1].trim() : "",
             type: "hls"
           };
