@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live TV & IPTV Online — Auto Translate Indonesia</title>
+  <title>Live TV & IPTV Online</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
@@ -32,11 +32,22 @@
       top: 0 !important;
     }
 
-    /* Sembunyikan banner atas bawaan Google Translate */
+    /* Sembunyikan banner, popup rating & tooltip bawaan Google Translate */
     .goog-te-banner-frame.skiptranslate,
     iframe.goog-te-banner-frame,
-    .VIpgJd-ZVi9od-ORHb-OEVmcd {
+    .VIpgJd-ZVi9od-ORHb-OEVmcd,
+    .goog-te-balloon-frame,
+    #goog-gt-tt,
+    .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+    .VIpgJd-ZVi9od-yAWNEb-L7lbkb {
       display: none !important;
+      visibility: hidden !important;
+    }
+
+    /* Hilangkan highlight biru saat kursor melewati teks */
+    .goog-text-highlight {
+      background-color: transparent !important;
+      box-shadow: none !important;
     }
 
     #google_translate_element {
@@ -298,7 +309,7 @@
     <div class="brand">
       <div class="live-dot"></div>
       <div>
-        <h1>Live TV &amp; IPTV Online</h1>
+        <h1 class="notranslate">Live TV &amp; IPTV Online</h1>
         <span>Otomatis online • Auto Translate ke Bahasa Indonesia</span>
       </div>
     </div>
@@ -363,13 +374,13 @@
 
       <div class="status-bar">
         <div class="now-info">
-          <h2 id="currentTitle">Memuat siaran...</h2>
+          <h2 id="currentTitle" class="notranslate">Memuat siaran...</h2>
           <p id="currentDesc">Siaran resmi TV Indonesia &amp; IPTV adaptif.</p>
         </div>
         <div class="controls-group">
-          <span class="speed-pill" id="speedIndicator">Koneksi: Stabil</span>
+          <span class="speed-pill notranslate" id="speedIndicator">Koneksi: Stabil</span>
           <a id="openYtLink" class="yt-link-btn" href="#" target="_blank" rel="noopener" style="display:none;">↗ Buka di YouTube</a>
-          <select id="qualitySelect" onchange="changeQuality(this.value)" style="display:none;">
+          <select id="qualitySelect" class="notranslate" onchange="changeQuality(this.value)" style="display:none;">
             <option value="-1">Kualitas: Auto</option>
           </select>
           <button onclick="playNextChannel()">⏭ Berikutnya</button>
@@ -387,9 +398,7 @@
     </aside>
   </main>
 
-  <!-- Auto-Translate Otomatis ke Bahasa Indonesia -->
   <script type="text/javascript">
-    // Paksa cookie Google Translate ke Bahasa Indonesia secara otomatis saat halaman dibuka
     if (!document.cookie.includes('googtrans=')) {
       document.cookie = "googtrans=/auto/id; path=/";
     }
@@ -402,7 +411,6 @@
         autoDisplay: false
       }, 'google_translate_element');
 
-      // Pastikan dropdown otomatis memilih 'id' (Indonesia) setelah widget dimuat
       setTimeout(() => {
         const select = document.querySelector('.goog-te-combo');
         if (select && select.value !== 'id') {
@@ -415,7 +423,6 @@
   <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 
   <script>
-    // Tampilkan peringatan jika dibuka langsung lewat file:///
     if (window.location.protocol === "file:") {
       document.getElementById("localFileNotice").style.display = "block";
     }
@@ -548,14 +555,14 @@
       listEl.innerHTML = filtered.map(ch => {
         const initials = ch.name.slice(0, 2).toUpperCase();
         const logoHtml = ch.logo
-          ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback" style="display:none;">${initials}</div>`
-          : `<div class="ch-logo-fallback">${initials}</div>`;
+          ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback notranslate" style="display:none;">${initials}</div>`
+          : `<div class="ch-logo-fallback notranslate">${initials}</div>`;
         return `
           <div class="channel-item ${ch.url === activeUrl ? 'active' : ''} ${deadUrls.has(ch.url) ? 'dead' : ''}"
                onclick='playChannel(${JSON.stringify(ch)})'>
             ${logoHtml}
             <div class="ch-info">
-              <div class="ch-name">${ch.name}</div>
+              <div class="ch-name notranslate">${ch.name}</div>
               <div class="ch-meta">${ch.category}${deadUrls.has(ch.url) ? ' • Offline' : ''}</div>
             </div>
           </div>`;
@@ -593,7 +600,7 @@
         openYtLink.style.display = "inline-flex";
         openYtLink.href = `https://www.youtube.com/channel/${ch.url}/live`;
         speedPill.textContent = "Sumber: YouTube Live";
-        speedPill.className = "speed-pill fast";
+        speedPill.className = "speed-pill fast notranslate";
       } else {
         ytFrame.src = "";
         ytFrame.style.display = "none";
@@ -627,7 +634,7 @@
             if (sec > 0 && s.total > 0) {
               const mbps = (s.total * 8) / sec / 1_000_000;
               speedPill.textContent = mbps >= 1 ? `${mbps.toFixed(1)} Mbps` : `${Math.round(mbps * 1000)} Kbps`;
-              speedPill.className = mbps >= 1 ? "speed-pill fast" : "speed-pill slow";
+              speedPill.className = mbps >= 1 ? "speed-pill fast notranslate" : "speed-pill slow notranslate";
             }
           });
 
