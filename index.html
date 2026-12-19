@@ -18,6 +18,7 @@
       --blue: #38bdf8;
       --green: #22c55e;
       --yellow: #eab308;
+      --gold: #facc15;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -85,6 +86,20 @@
       border-color: var(--green);
       color: #052e16;
       font-weight: 700;
+    }
+
+    button.fav-tab-btn.active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #1c1917;
+      font-weight: 700;
+    }
+
+    button.fav-action-btn.is-fav {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+      font-weight: 600;
     }
 
     button.scan-btn {
@@ -228,6 +243,15 @@
       font-size: 0.78rem; color: var(--muted); flex-shrink: 0;
     }
 
+    .clear-fav-btn {
+      padding: 3px 8px; font-size: 0.72rem;
+      border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;
+      background: transparent;
+    }
+    .clear-fav-btn:hover {
+      background: var(--accent-soft); border-color: var(--accent); color: #fecaca;
+    }
+
     .channel-list {
       display: flex; flex-direction: column; gap: 7px;
       overflow-y: auto; padding-right: 4px; flex: 1;
@@ -256,6 +280,19 @@
     .ch-info { flex: 1; min-width: 0; }
     .ch-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ch-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .star-btn {
+      background: transparent; border: none; padding: 4px 6px;
+      font-size: 1.08rem; color: var(--muted); flex-shrink: 0;
+      border-radius: 6px;
+    }
+    .star-btn:hover { background: rgba(250, 204, 21, 0.14); color: var(--gold); border-color: transparent; }
+    .star-btn.active { color: var(--gold); }
+
+    .empty-state {
+      text-align: center; padding: 30px 16px; color: var(--muted);
+      font-size: 0.84rem; line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -269,13 +306,14 @@
       <div class="live-dot"></div>
       <div>
         <h1>Live TV &amp; IPTV Online</h1>
-        <span>Otomatis online • Sport &amp; Bola • 45+ Negara • Adaptif</span>
+        <span>Otomatis online • Favorit • Sport &amp; Bola • 45+ Negara</span>
       </div>
     </div>
     <div class="header-actions">
       <button class="tab-btn active" id="tabYt" onclick="switchMode('yt')">📺 TV Resmi</button>
       <button class="tab-btn sport-btn" id="tabSport" onclick="switchMode('sport')">⚽ Sport &amp; Bola</button>
       <button class="tab-btn" id="tabIptv" onclick="switchMode('iptv')">🌍 IPTV Global</button>
+      <button class="tab-btn fav-tab-btn" id="tabFav" onclick="switchMode('fav')">⭐ Favorit (0)</button>
       <button onclick="toggleFullscreen()">⛶ Layar Penuh</button>
     </div>
   </header>
@@ -377,7 +415,6 @@
       <button class="scan-btn" id="scanCatBtn" onclick="scanByCategory()">⚡ Cari</button>
     </div>
 
-    <!-- Filter cepat khusus mode Sport & Bola -->
     <div class="scan-group" id="sportQuickFilters" style="display:none;">
       <span class="scan-label">Filter Sport:</span>
       <button class="cat-btn active" onclick="setSportFilter('', this)">Semua</button>
@@ -420,16 +457,18 @@
           <select id="qualitySelect" onchange="changeQuality(this.value)" style="display:none;">
             <option value="-1">Kualitas: Auto</option>
           </select>
+          <button class="fav-action-btn" id="favNowBtn" onclick="toggleCurrentFavorite()">☆ Favorit</button>
           <button onclick="playNextChannel()">⏭ Berikutnya</button>
         </div>
       </div>
     </section>
 
     <aside>
-      <input type="text" id="searchInput" class="search-box" placeholder="Cari saluran (misal: football, soccer, sport)..." oninput="renderChannels()" />
+      <input type="text" id="searchInput" class="search-box" placeholder="Cari saluran..." oninput="renderChannels()" />
       <div class="categories" id="categoryBar"></div>
       <div class="list-meta">
         <span id="channelCount">0 saluran</span>
+        <button class="clear-fav-btn" id="clearFavBtn" onclick="clearAllFavorites()" style="display:none;">🗑 Hapus Semua</button>
       </div>
       <div class="channel-list" id="channelList"></div>
     </aside>
@@ -441,6 +480,7 @@
     }
 
     const BASE_IPTV_ORG = "https://iptv-org.github.io/iptv";
+    const FAV_STORAGE_KEY = "live_tv_favorites_v1";
 
     const officialChannels = [
       { name: "TVRI Nasional", category: "Nasional", type: "yt", url: "UCyGfdN2a6P7gS5Q1c6z5J6w" },
@@ -452,19 +492,90 @@
       { name: "Rodja TV", category: "Religi", type: "yt", url: "UC25pR2L6dK3S8sW2H0v2n6w" }
     ];
 
-    let mode = "yt"; // 'yt' | 'sport' | 'iptv'
+    let mode = "yt"; // 'yt' | 'sport' | 'iptv' | 'fav'
     let iptvChannels = [];
     let sportChannels = [];
+    let favorites = loadFavorites();
     let sportFilterRegex = "";
     let currentCategory = "Semua";
+    let activeChannel = null;
     let activeUrl = null;
     let deadUrls = new Set();
     let hls = null;
     let skipTimer = null;
 
+    function loadFavorites() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FAV_STORAGE_KEY));
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavorites() {
+      localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
+      updateFavUI();
+    }
+
+    function isFavorite(url) {
+      return favorites.some(f => f.url === url);
+    }
+
+    function updateFavUI() {
+      document.getElementById("tabFav").textContent = `⭐ Favorit (${favorites.length})`;
+      const btn = document.getElementById("favNowBtn");
+      if (activeChannel && isFavorite(activeChannel.url)) {
+        btn.textContent = "★ Tersimpan";
+        btn.classList.add("is-fav");
+      } else {
+        btn.textContent = "☆ Favorit";
+        btn.classList.remove("is-fav");
+      }
+    }
+
+    function toggleFavoriteByUrl(event, encodedCh) {
+      if (event) event.stopPropagation();
+      const ch = JSON.parse(decodeURIComponent(encodedCh));
+      const idx = favorites.findIndex(f => f.url === ch.url);
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+      } else {
+        favorites.unshift(ch);
+      }
+      saveFavorites();
+      if (mode === "fav") renderCategories();
+      renderChannels();
+    }
+
+    function toggleCurrentFavorite() {
+      if (!activeChannel) return;
+      const idx = favorites.findIndex(f => f.url === activeChannel.url);
+      if (idx >= 0) {
+        favorites.splice(idx, 1);
+      } else {
+        favorites.unshift(activeChannel);
+      }
+      saveFavorites();
+      if (mode === "fav") renderCategories();
+      renderChannels();
+    }
+
+    function clearAllFavorites() {
+      if (!favorites.length) return;
+      if (confirm("Hapus semua saluran dari daftar Favorit?")) {
+        favorites = [];
+        saveFavorites();
+        currentCategory = "Semua";
+        renderCategories();
+        renderChannels();
+      }
+    }
+
     function getActiveList() {
       if (mode === "yt") return officialChannels;
       if (mode === "sport") return sportChannels;
+      if (mode === "fav") return favorites;
       return iptvChannels;
     }
 
@@ -473,30 +584,21 @@
       document.getElementById("tabYt").classList.toggle("active", mode === "yt");
       document.getElementById("tabSport").classList.toggle("active", mode === "sport");
       document.getElementById("tabIptv").classList.toggle("active", mode === "iptv");
+      document.getElementById("tabFav").classList.toggle("active", mode === "fav");
 
-      const isHlsMode = mode === "iptv" || mode === "sport";
-      document.getElementById("iptvControls").style.display = isHlsMode ? "flex" : "none";
+      const showScanBar = mode === "iptv" || mode === "sport" || mode === "fav";
+      document.getElementById("iptvControls").style.display = showScanBar ? "flex" : "none";
       document.getElementById("countryCatGroup").style.display = mode === "iptv" ? "flex" : "none";
       document.getElementById("sportQuickFilters").style.display = mode === "sport" ? "flex" : "none";
-      document.getElementById("qualitySelect").style.display = isHlsMode ? "inline-block" : "none";
+      document.getElementById("clearFavBtn").style.display = mode === "fav" && favorites.length > 0 ? "inline-flex" : "none";
 
       currentCategory = "Semua";
       hideError();
 
-      if (mode === "sport") {
-        if (sportChannels.length === 0) {
-          loadSportsPlaylist();
-        } else {
-          renderCategories();
-          renderChannels();
-        }
-      } else if (mode === "iptv") {
-        if (iptvChannels.length === 0) {
-          scanByCountry();
-        } else {
-          renderCategories();
-          renderChannels();
-        }
+      if (mode === "sport" && sportChannels.length === 0) {
+        loadSportsPlaylist();
+      } else if (mode === "iptv" && iptvChannels.length === 0) {
+        scanByCountry();
       } else {
         renderCategories();
         renderChannels();
@@ -617,19 +719,35 @@
       const listEl = document.getElementById("channelList");
       const filtered = getFiltered();
       document.getElementById("channelCount").textContent = `${filtered.length} saluran`;
+      document.getElementById("clearFavBtn").style.display = mode === "fav" && favorites.length > 0 ? "inline-flex" : "none";
+
+      if (mode === "fav" && favorites.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Belum ada saluran favorit.<br/>Klik ikon <strong>☆</strong> pada saluran mana pun untuk menyimpannya di sini.</div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Saluran tidak ditemukan.</div>`;
+        return;
+      }
+
       listEl.innerHTML = filtered.map(ch => {
         const initials = ch.name.slice(0, 2).toUpperCase();
+        const encoded = encodeURIComponent(JSON.stringify(ch));
+        const fav = isFavorite(ch.url);
         const logoHtml = ch.logo
           ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback" style="display:none;">${initials}</div>`
           : `<div class="ch-logo-fallback">${initials}</div>`;
         return `
           <div class="channel-item ${ch.url === activeUrl ? 'active' : ''} ${deadUrls.has(ch.url) ? 'dead' : ''}"
-               onclick='playChannel(${JSON.stringify(ch)})'>
+               onclick="playChannel(JSON.parse(decodeURIComponent('${encoded}')))">
             ${logoHtml}
             <div class="ch-info">
               <div class="ch-name">${ch.name}</div>
               <div class="ch-meta">${ch.category}${deadUrls.has(ch.url) ? ' • Offline' : ''}</div>
             </div>
+            <button class="star-btn ${fav ? 'active' : ''}" title="${fav ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}"
+                    onclick="toggleFavoriteByUrl(event, '${encoded}')">${fav ? '★' : '☆'}</button>
           </div>`;
       }).join("");
     }
@@ -643,8 +761,10 @@
 
     function playChannel(ch) {
       clearTimeout(skipTimer);
+      activeChannel = ch;
       activeUrl = ch.url;
       hideError();
+      updateFavUI();
 
       const video = document.getElementById("videoPlayer");
       const ytFrame = document.getElementById("ytFrame");
@@ -660,6 +780,7 @@
       if (ch.type === "yt") {
         video.pause();
         video.style.display = "none";
+        qualitySelect.style.display = "none";
         ytFrame.style.display = "block";
         ytFrame.src = `https://www.youtube.com/embed/live_stream?channel=${ch.url}&autoplay=1&hl=id&cc_lang_pref=id&cc_load_policy=1`;
         openYtLink.style.display = "inline-flex";
@@ -670,6 +791,7 @@
         ytFrame.src = "";
         ytFrame.style.display = "none";
         openYtLink.style.display = "none";
+        qualitySelect.style.display = "inline-block";
         video.style.display = "block";
 
         const useProxy = document.getElementById("corsProxyToggle").checked;
@@ -735,6 +857,7 @@
     }
     function hideError() { document.getElementById("errorBanner").style.display = "none"; }
 
+    updateFavUI();
     renderCategories();
     renderChannels();
     playChannel(officialChannels[0]);
