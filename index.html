@@ -1,866 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live TV & IPTV Online</title>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --surface-hover: #1e293b;
-      --border: #26334d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #ef4444;
-      --accent-soft: rgba(239, 68, 68, 0.15);
-      --blue: #38bdf8;
-      --green: #22c55e;
-      --yellow: #eab308;
-      --gold: #facc15;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .live-dot {
-      width: 10px; height: 10px; background: var(--accent);
-      border-radius: 50%; box-shadow: 0 0 8px var(--accent);
-      animation: pulse 1.6s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(1.25); }
-    }
-    .brand h1 { font-size: 1.08rem; font-weight: 700; }
-    .brand span { font-size: 0.75rem; color: var(--muted); display: block; }
-
-    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    button, select, a.yt-link-btn {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface-hover);
-      color: var(--text);
-      padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      transition: all 0.2s;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    button:hover, a.yt-link-btn:hover { border-color: var(--blue); color: var(--blue); }
-
-    button.tab-btn.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #0b1120;
-      font-weight: 700;
-    }
-
-    button.sport-btn.active {
-      background: var(--green);
-      border-color: var(--green);
-      color: #052e16;
-      font-weight: 700;
-    }
-
-    button.fav-tab-btn.active {
-      background: var(--gold);
-      border-color: var(--gold);
-      color: #1c1917;
-      font-weight: 700;
-    }
-
-    button.fav-action-btn.is-fav {
-      background: rgba(250, 204, 21, 0.16);
-      border-color: var(--gold);
-      color: var(--gold);
-      font-weight: 600;
-    }
-
-    button.scan-btn {
-      background: rgba(34, 197, 94, 0.14);
-      border-color: var(--green);
-      color: #86efac;
-      font-weight: 600;
-    }
-
-    .auto-scan-bar {
-      background: #0f172a;
-      border-bottom: 1px solid var(--border);
-      padding: 10px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .scan-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .scan-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
-
-    .toggle-label {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 0.78rem; color: var(--text); cursor: pointer;
-      background: var(--surface); padding: 6px 10px;
-      border-radius: 8px; border: 1px solid var(--border);
-    }
-
-    .notice-bar {
-      background: rgba(234, 179, 8, 0.12);
-      border-bottom: 1px solid rgba(234, 179, 8, 0.35);
-      color: #fde047;
-      font-size: 0.8rem;
-      padding: 8px 18px;
-      display: none;
-      text-align: center;
-    }
-
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 360px;
-      gap: 18px;
-      padding: 18px;
-      max-width: 1480px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
-
-    .player-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-
-    .player-wrapper {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    }
-
-    .player-wrapper video,
-    .player-wrapper iframe {
-      width: 100%; height: 100%; border: none; display: block;
-    }
-
-    .status-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .now-info h2 { font-size: 1.04rem; margin-bottom: 3px; }
-    .now-info p { font-size: 0.8rem; color: var(--muted); }
-    .controls-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    .speed-pill {
-      font-size: 0.78rem; padding: 5px 10px; border-radius: 99px;
-      background: var(--bg); border: 1px solid var(--border);
-      color: var(--blue); font-weight: 600;
-    }
-    .speed-pill.slow { color: #fde047; border-color: var(--yellow); }
-    .speed-pill.fast { color: #86efac; border-color: var(--green); }
-
-    .error-banner {
-      display: none;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent);
-      color: #fecaca;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-    }
-
-    aside {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      height: calc(100vh - 165px);
-      min-height: 460px;
-      overflow: hidden;
-    }
-    @media (max-width: 960px) { aside { height: 500px; } }
-
-    .search-box {
-      width: 100%; padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg);
-      color: var(--text); font-size: 0.88rem; outline: none; flex-shrink: 0;
-    }
-
-    .categories {
-      display: flex; gap: 6px; flex-wrap: nowrap;
-      overflow-x: auto; padding-bottom: 6px; flex-shrink: 0;
-    }
-
-    .cat-btn {
-      padding: 4px 10px; font-size: 0.74rem; border-radius: 99px;
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .cat-btn.active {
-      background: var(--blue); border-color: var(--blue);
-      color: #0b1120; font-weight: 600;
-    }
-
-    .list-meta {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.78rem; color: var(--muted); flex-shrink: 0;
-    }
-
-    .clear-fav-btn {
-      padding: 3px 8px; font-size: 0.72rem;
-      border-color: rgba(239, 68, 68, 0.5); color: #fca5a5;
-      background: transparent;
-    }
-    .clear-fav-btn:hover {
-      background: var(--accent-soft); border-color: var(--accent); color: #fecaca;
-    }
-
-    .channel-list {
-      display: flex; flex-direction: column; gap: 7px;
-      overflow-y: auto; padding-right: 4px; flex: 1;
-    }
-
-    .channel-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 8px 10px; border-radius: 8px; background: var(--bg);
-      border: 1px solid transparent; cursor: pointer; flex-shrink: 0;
-    }
-    .channel-item:hover { background: var(--surface-hover); border-color: var(--border); }
-    .channel-item.active { border-color: var(--accent); background: var(--accent-soft); }
-    .channel-item.dead { opacity: 0.45; }
-
-    .ch-logo {
-      width: 32px; height: 32px; border-radius: 6px;
-      object-fit: contain; background: var(--surface-hover); padding: 2px; flex-shrink: 0;
-    }
-    .ch-logo-fallback {
-      width: 32px; height: 32px; border-radius: 6px;
-      background: var(--surface-hover); color: var(--blue);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.7rem; font-weight: 700; flex-shrink: 0;
-    }
-
-    .ch-info { flex: 1; min-width: 0; }
-    .ch-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ch-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .star-btn {
-      background: transparent; border: none; padding: 4px 6px;
-      font-size: 1.08rem; color: var(--muted); flex-shrink: 0;
-      border-radius: 6px;
-    }
-    .star-btn:hover { background: rgba(250, 204, 21, 0.14); color: var(--gold); border-color: transparent; }
-    .star-btn.active { color: var(--gold); }
-
-    .empty-state {
-      text-align: center; padding: 30px 16px; color: var(--muted);
-      font-size: 0.84rem; line-height: 1.5;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1222">
+<title>Live TV Online</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#080f1e;--panel:#141e31;--panel2:#0e1728;--line:#26344d;--muted:#9aa9bf;--text:#edf3ff;--blue:#35b8ef;--green:#39d98a;--red:#ff6474}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#15233c 0,#080f1e 55%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{padding:18px max(16px,calc((100% - 1180px)/2));border-bottom:1px solid var(--line);background:#0b1425eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#21b7ed,#2365db);display:grid;place-items:center;font-size:23px;font-weight:800}.brand h1{font-size:20px;margin:0}.brand small{color:var(--muted)}
+main{max-width:1180px;margin:auto;padding:20px 16px 50px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr);gap:18px}
+.panel{background:linear-gradient(145deg,#172238,#10192a);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 35px #0003}
+.player-wrap{background:#03060c;border-radius:15px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;position:relative}
+video{width:100%;height:100%;background:#03060c;object-fit:contain}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:linear-gradient(#080d18b0,#080d18a8);pointer-events:none}
+.overlay.hidden{display:none}.playmark{width:72px;height:72px;border-radius:50%;background:#f3f6fb;color:#101827;display:grid;place-items:center;font-size:30px;margin:0 auto 12px}
+.now{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 12px}.now h2{font-size:21px;margin:0}.muted{color:var(--muted);font-size:14px}
+.controls,.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button,select,input{font:inherit;color:var(--text);background:#202d43;border:1px solid #31415d;border-radius:12px;padding:10px 13px}
+button{cursor:pointer}button:hover{border-color:#5b82b9}button.primary{background:#087eb9;border-color:#159ddc}button.good{color:#8df0ba;border-color:#269d67}button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:13px;color:var(--muted);margin-top:12px;min-height:20px}.status.error{color:#ff9ba5}.status.ok{color:#8df0ba}
+.side{display:flex;flex-direction:column;gap:14px}.search{width:100%;background:#0b1425}.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.tab{white-space:nowrap;padding:8px 14px;border-radius:30px}.tab.active{background:var(--blue);color:#061526;border-color:var(--blue);font-weight:700}
+.list-head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}.channel-list{display:flex;flex-direction:column;gap:8px;max-height:660px;overflow:auto;padding-right:3px}
+.channel{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid transparent;background:#0c1628;border-radius:13px;cursor:pointer}.channel:hover{border-color:#38577f}.channel.active{border-color:#269ddc;background:#10243b}.ch-logo{width:42px;height:42px;flex:none;border-radius:10px;background:#e9eef7;color:#162338;display:grid;place-items:center;font-weight:800;overflow:hidden}.ch-logo img{width:100%;height:100%;object-fit:contain}.ch-info{min-width:0;flex:1}.ch-info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-info small{color:var(--muted)}.fav{background:none;border:0;padding:7px;font-size:20px;color:#aab8ce}
+.empty{text-align:center;color:var(--muted);padding:28px 10px}.foot{max-width:1180px;margin:0 auto;padding:0 16px 28px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:850px){main{grid-template-columns:1fr;padding-top:14px}.channel-list{max-height:440px}header{padding:13px 16px}.panel{padding:13px}.now h2{font-size:18px}}
+</style>
 </head>
 <body>
-
-  <div class="notice-bar" id="localFileNotice">
-    ⚠️ Anda sedang membuka file dari folder lokal (<code>file:///</code>). YouTube akan menampilkan <strong>Error 153</strong> jika tidak dibuka lewat <strong>GitHub Pages</strong> atau <strong>http://localhost</strong>.
+<header><div class="brand"><div class="logo">▶</div><div><h1>Live TV Online</h1><small>Saluran televisi streaming</small></div></div></header>
+<main>
+<section class="panel">
+  <div class="player-wrap">
+    <video id="video" controls playsinline preload="none"></video>
+    <div class="overlay" id="overlay"><div><div class="playmark">▶</div><b>Selamat datang di Live TV</b><div class="muted">Pilih saluran untuk mulai menonton</div></div></div>
   </div>
-
-  <header>
-    <div class="brand">
-      <div class="live-dot"></div>
-      <div>
-        <h1>Live TV &amp; IPTV Online</h1>
-        <span>Otomatis online • Favorit • Sport &amp; Bola • 45+ Negara</span>
-      </div>
-    </div>
-    <div class="header-actions">
-      <button class="tab-btn active" id="tabYt" onclick="switchMode('yt')">📺 TV Resmi</button>
-      <button class="tab-btn sport-btn" id="tabSport" onclick="switchMode('sport')">⚽ Sport &amp; Bola</button>
-      <button class="tab-btn" id="tabIptv" onclick="switchMode('iptv')">🌍 IPTV Global</button>
-      <button class="tab-btn fav-tab-btn" id="tabFav" onclick="switchMode('fav')">⭐ Favorit (0)</button>
-      <button onclick="toggleFullscreen()">⛶ Layar Penuh</button>
-    </div>
-  </header>
-
-  <div class="auto-scan-bar" id="iptvControls" style="display:none;">
-    <div class="scan-group" id="countryCatGroup">
-      <span class="scan-label">Negara:</span>
-      <select id="countrySelect">
-        <optgroup label="Asia Tenggara">
-          <option value="id">Indonesia (ID)</option>
-          <option value="my">Malaysia (MY)</option>
-          <option value="sg">Singapura (SG)</option>
-          <option value="th">Thailand (TH)</option>
-          <option value="ph">Filipina (PH)</option>
-          <option value="vn">Vietnam (VN)</option>
-          <option value="bn">Brunei (BN)</option>
-          <option value="kh">Kamboja (KH)</option>
-          <option value="mm">Myanmar (MM)</option>
-        </optgroup>
-        <optgroup label="Asia Timur & Selatan">
-          <option value="jp">Jepang (JP)</option>
-          <option value="kr">Korea Selatan (KR)</option>
-          <option value="cn">China (CN)</option>
-          <option value="tw">Taiwan (TW)</option>
-          <option value="hk">Hong Kong (HK)</option>
-          <option value="in">India (IN)</option>
-          <option value="pk">Pakistan (PK)</option>
-          <option value="bd">Bangladesh (BD)</option>
-          <option value="lk">Sri Lanka (LK)</option>
-        </optgroup>
-        <optgroup label="Timur Tengah">
-          <option value="sa">Arab Saudi (SA)</option>
-          <option value="ae">Uni Emirat Arab (AE)</option>
-          <option value="qa">Qatar (QA)</option>
-          <option value="kw">Kuwait (KW)</option>
-          <option value="om">Oman (OM)</option>
-          <option value="jo">Yordania (JO)</option>
-          <option value="eg">Mesir (EG)</option>
-          <option value="tr">Turki (TR)</option>
-          <option value="ir">Iran (IR)</option>
-        </optgroup>
-        <optgroup label="Eropa">
-          <option value="gb">Inggris (UK)</option>
-          <option value="de">Jerman (DE)</option>
-          <option value="fr">Prancis (FR)</option>
-          <option value="it">Italia (IT)</option>
-          <option value="es">Spanyol (ES)</option>
-          <option value="pt">Portugal (PT)</option>
-          <option value="nl">Belanda (NL)</option>
-          <option value="be">Belgia (BE)</option>
-          <option value="ch">Swiss (CH)</option>
-          <option value="at">Austria (AT)</option>
-          <option value="se">Swedia (SE)</option>
-          <option value="no">Norwegia (NO)</option>
-          <option value="dk">Denmark (DK)</option>
-          <option value="pl">Polandia (PL)</option>
-          <option value="ru">Rusia (RU)</option>
-          <option value="ua">Ukraina (UA)</option>
-          <option value="gr">Yunani (GR)</option>
-        </optgroup>
-        <optgroup label="Amerika">
-          <option value="us">Amerika Serikat (US)</option>
-          <option value="ca">Kanada (CA)</option>
-          <option value="br">Brasil (BR)</option>
-          <option value="ar">Argentina (AR)</option>
-          <option value="mx">Meksiko (MX)</option>
-          <option value="cl">Chili (CL)</option>
-          <option value="co">Kolombia (CO)</option>
-          <option value="pe">Peru (PE)</option>
-        </optgroup>
-        <optgroup label="Oseania & Afrika">
-          <option value="au">Australia (AU)</option>
-          <option value="nz">Selandia Baru (NZ)</option>
-          <option value="za">Afrika Selatan (ZA)</option>
-          <option value="ng">Nigeria (NG)</option>
-          <option value="ma">Maroko (MA)</option>
-          <option value="ke">Kenya (KE)</option>
-        </optgroup>
-      </select>
-      <button class="scan-btn" id="scanCountryBtn" onclick="scanByCountry()">⚡ Cari</button>
-
-      <span class="scan-label" style="margin-left:6px;">Kategori:</span>
-      <select id="categoryScanSelect">
-        <option value="sports">Olahraga (Sports)</option>
-        <option value="news">Berita</option>
-        <option value="movies">Film</option>
-        <option value="entertainment">Hiburan</option>
-        <option value="education">Edukasi</option>
-        <option value="documentary">Dokumenter</option>
-        <option value="kids">Anak</option>
-        <option value="music">Musik</option>
-        <option value="religious">Religi</option>
-        <option value="science">Sains</option>
-        <option value="lifestyle">Gaya Hidup</option>
-        <option value="travel">Wisata</option>
-        <option value="cooking">Kuliner</option>
-        <option value="undefined">Uncategorized (Lainnya)</option>
-      </select>
-      <button class="scan-btn" id="scanCatBtn" onclick="scanByCategory()">⚡ Cari</button>
-    </div>
-
-    <div class="scan-group" id="sportQuickFilters" style="display:none;">
-      <span class="scan-label">Filter Sport:</span>
-      <button class="cat-btn active" onclick="setSportFilter('', this)">Semua</button>
-      <button class="cat-btn" onclick="setSportFilter('football|soccer|futsal|goal|liga|uefa|fifa|laliga|bundesliga', this)">⚽ Sepak Bola</button>
-      <button class="cat-btn" onclick="setSportFilter('racing|motor|f1|moto|rally|nascar|speed', this)">🏎 Balap / F1</button>
-      <button class="cat-btn" onclick="setSportFilter('basket|nba|hoops', this)">🏀 Basket</button>
-      <button class="cat-btn" onclick="setSportFilter('fight|boxing|ufc|mma|wrestl', this)">🥊 Fight / MMA</button>
-      <button class="cat-btn" onclick="setSportFilter('tennis|golf|cricket|rugby|volley', this)">🎾 Lainnya</button>
-    </div>
-
-    <div class="scan-group">
-      <label class="toggle-label"><input type="checkbox" id="autoSkipToggle" checked /> Auto-Skip</label>
-      <label class="toggle-label"><input type="checkbox" id="corsProxyToggle" /> Anti-CORS Proxy</label>
-    </div>
+  <div class="now"><div><h2 id="currentName">Belum ada saluran dipilih</h2><div class="muted" id="currentCategory">Pilih saluran dari daftar</div></div><button id="favoriteCurrent" class="good">☆ Favorit</button></div>
+  <div class="controls">
+    <button id="retry" class="primary">↻ Coba putar ulang</button>
+    <select id="quality" aria-label="Kualitas video"><option value="-1">Kualitas: Otomatis</option></select>
+    <button id="next">⏭ Berikutnya</button>
+    <label class="muted"><input id="autoSkip" type="checkbox" checked> Auto-Skip</label>
   </div>
-
-  <main>
-    <section class="player-section">
-      <div class="player-wrapper" id="playerContainer">
-        <video id="videoPlayer" controls playsinline style="display:none;"></video>
-        <iframe
-          id="ytFrame"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allowfullscreen
-          style="display:none;">
-        </iframe>
-      </div>
-
-      <div class="error-banner" id="errorBanner"></div>
-
-      <div class="status-bar">
-        <div class="now-info">
-          <h2 id="currentTitle">Memuat siaran...</h2>
-          <p id="currentDesc">Siaran resmi TV Indonesia &amp; IPTV adaptif.</p>
-        </div>
-        <div class="controls-group">
-          <span class="speed-pill" id="speedIndicator">Koneksi: Stabil</span>
-          <a id="openYtLink" class="yt-link-btn" href="#" target="_blank" rel="noopener" style="display:none;">↗ Buka di YouTube</a>
-          <select id="qualitySelect" onchange="changeQuality(this.value)" style="display:none;">
-            <option value="-1">Kualitas: Auto</option>
-          </select>
-          <button class="fav-action-btn" id="favNowBtn" onclick="toggleCurrentFavorite()">☆ Favorit</button>
-          <button onclick="playNextChannel()">⏭ Berikutnya</button>
-        </div>
-      </div>
-    </section>
-
-    <aside>
-      <input type="text" id="searchInput" class="search-box" placeholder="Cari saluran..." oninput="renderChannels()" />
-      <div class="categories" id="categoryBar"></div>
-      <div class="list-meta">
-        <span id="channelCount">0 saluran</span>
-        <button class="clear-fav-btn" id="clearFavBtn" onclick="clearAllFavorites()" style="display:none;">🗑 Hapus Semua</button>
-      </div>
-      <div class="channel-list" id="channelList"></div>
-    </aside>
-  </main>
-
-  <script>
-    if (window.location.protocol === "file:") {
-      document.getElementById("localFileNotice").style.display = "block";
-    }
-
-    const BASE_IPTV_ORG = "https://iptv-org.github.io/iptv";
-    const FAV_STORAGE_KEY = "live_tv_favorites_v1";
-
-    const officialChannels = [
-      { name: "TVRI Nasional", category: "Nasional", type: "yt", url: "UCyGfdN2a6P7gS5Q1c6z5J6w" },
-      { name: "Kompas TV", category: "Berita", type: "yt", url: "UC5BMIWZe9isJXLZZWPWvBlg" },
-      { name: "Metro TV", category: "Berita", type: "yt", url: "UCzl0OrB3-ehunyotIQvK77A" },
-      { name: "CNN Indonesia", category: "Berita", type: "yt", url: "UCKII0Ml9S5wneKbHswmUrIQ" },
-      { name: "tvOne News", category: "Berita", type: "yt", url: "UCER4rvDnRBPr_ncYW4UCZjg" },
-      { name: "BeritaSatu (BTV)", category: "Berita", type: "yt", url: "UCqLsfkQSM0yfyGvONAGWd3Q" },
-      { name: "Rodja TV", category: "Religi", type: "yt", url: "UC25pR2L6dK3S8sW2H0v2n6w" }
-    ];
-
-    let mode = "yt"; // 'yt' | 'sport' | 'iptv' | 'fav'
-    let iptvChannels = [];
-    let sportChannels = [];
-    let favorites = loadFavorites();
-    let sportFilterRegex = "";
-    let currentCategory = "Semua";
-    let activeChannel = null;
-    let activeUrl = null;
-    let deadUrls = new Set();
-    let hls = null;
-    let skipTimer = null;
-
-    function loadFavorites() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(FAV_STORAGE_KEY));
-        return Array.isArray(saved) ? saved : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveFavorites() {
-      localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
-      updateFavUI();
-    }
-
-    function isFavorite(url) {
-      return favorites.some(f => f.url === url);
-    }
-
-    function updateFavUI() {
-      document.getElementById("tabFav").textContent = `⭐ Favorit (${favorites.length})`;
-      const btn = document.getElementById("favNowBtn");
-      if (activeChannel && isFavorite(activeChannel.url)) {
-        btn.textContent = "★ Tersimpan";
-        btn.classList.add("is-fav");
-      } else {
-        btn.textContent = "☆ Favorit";
-        btn.classList.remove("is-fav");
-      }
-    }
-
-    function toggleFavoriteByUrl(event, encodedCh) {
-      if (event) event.stopPropagation();
-      const ch = JSON.parse(decodeURIComponent(encodedCh));
-      const idx = favorites.findIndex(f => f.url === ch.url);
-      if (idx >= 0) {
-        favorites.splice(idx, 1);
-      } else {
-        favorites.unshift(ch);
-      }
-      saveFavorites();
-      if (mode === "fav") renderCategories();
-      renderChannels();
-    }
-
-    function toggleCurrentFavorite() {
-      if (!activeChannel) return;
-      const idx = favorites.findIndex(f => f.url === activeChannel.url);
-      if (idx >= 0) {
-        favorites.splice(idx, 1);
-      } else {
-        favorites.unshift(activeChannel);
-      }
-      saveFavorites();
-      if (mode === "fav") renderCategories();
-      renderChannels();
-    }
-
-    function clearAllFavorites() {
-      if (!favorites.length) return;
-      if (confirm("Hapus semua saluran dari daftar Favorit?")) {
-        favorites = [];
-        saveFavorites();
-        currentCategory = "Semua";
-        renderCategories();
-        renderChannels();
-      }
-    }
-
-    function getActiveList() {
-      if (mode === "yt") return officialChannels;
-      if (mode === "sport") return sportChannels;
-      if (mode === "fav") return favorites;
-      return iptvChannels;
-    }
-
-    function switchMode(newMode) {
-      mode = newMode;
-      document.getElementById("tabYt").classList.toggle("active", mode === "yt");
-      document.getElementById("tabSport").classList.toggle("active", mode === "sport");
-      document.getElementById("tabIptv").classList.toggle("active", mode === "iptv");
-      document.getElementById("tabFav").classList.toggle("active", mode === "fav");
-
-      const showScanBar = mode === "iptv" || mode === "sport" || mode === "fav";
-      document.getElementById("iptvControls").style.display = showScanBar ? "flex" : "none";
-      document.getElementById("countryCatGroup").style.display = mode === "iptv" ? "flex" : "none";
-      document.getElementById("sportQuickFilters").style.display = mode === "sport" ? "flex" : "none";
-      document.getElementById("clearFavBtn").style.display = mode === "fav" && favorites.length > 0 ? "inline-flex" : "none";
-
-      currentCategory = "Semua";
-      hideError();
-
-      if (mode === "sport" && sportChannels.length === 0) {
-        loadSportsPlaylist();
-      } else if (mode === "iptv" && iptvChannels.length === 0) {
-        scanByCountry();
-      } else {
-        renderCategories();
-        renderChannels();
-      }
-    }
-
-    function setSportFilter(regexStr, btnEl) {
-      sportFilterRegex = regexStr;
-      document.querySelectorAll("#sportQuickFilters .cat-btn").forEach(b => b.classList.remove("active"));
-      btnEl.classList.add("active");
-      renderChannels();
-    }
-
-    async function loadSportsPlaylist() {
-      const btn = document.getElementById("tabSport");
-      const orig = btn.textContent;
-      btn.textContent = "⏳ Memuat Sport...";
-      hideError();
-      try {
-        const res = await fetch(`${BASE_IPTV_ORG}/categories/sports.m3u`);
-        if (!res.ok) throw new Error("Gagal mengambil daftar olahraga.");
-        sportChannels = parseM3U(await res.text());
-        currentCategory = "Semua";
-        renderCategories();
-        renderChannels();
-      } catch (err) {
-        showError("Gagal memuat daftar Sport: " + err.message);
-      } finally {
-        btn.textContent = orig;
-      }
-    }
-
-    function parseM3U(text) {
-      const lines = text.split(/\r?\n/);
-      const parsed = [];
-      let currentMeta = null;
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        if (line.startsWith("#EXTINF:")) {
-          const nameMatch = line.match(/,(.*)$/);
-          const groupMatch = line.match(/group-title="([^"]*)"/i);
-          const logoMatch = line.match(/tvg-logo="([^"]*)"/i);
-          let rawCat = groupMatch && groupMatch[1].trim() ? groupMatch[1].trim() : "Uncategorized";
-          if (rawCat.toLowerCase() === "undefined") rawCat = "Uncategorized";
-          currentMeta = {
-            name: nameMatch ? nameMatch[1].trim() : "Saluran",
-            category: rawCat.split(";")[0].trim() || "Uncategorized",
-            logo: logoMatch ? logoMatch[1].trim() : "",
-            type: "hls"
-          };
-        } else if (!line.startsWith("#") && currentMeta) {
-          parsed.push({ ...currentMeta, url: line });
-          currentMeta = null;
-        }
-      }
-      return parsed;
-    }
-
-    async function fetchPlaylist(url, btnEl) {
-      const orig = btnEl.textContent;
-      btnEl.textContent = "⏳...";
-      btnEl.disabled = true;
-      hideError();
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("Gagal mengambil daftar.");
-        iptvChannels = parseM3U(await res.text());
-        deadUrls.clear();
-        currentCategory = "Semua";
-        renderCategories();
-        renderChannels();
-      } catch (err) {
-        showError("Gagal memuat daftar IPTV: " + err.message);
-      } finally {
-        btnEl.textContent = orig;
-        btnEl.disabled = false;
-      }
-    }
-
-    function scanByCountry() {
-      const code = document.getElementById("countrySelect").value;
-      fetchPlaylist(`${BASE_IPTV_ORG}/countries/${code}.m3u`, document.getElementById("scanCountryBtn"));
-    }
-
-    function scanByCategory() {
-      const cat = document.getElementById("categoryScanSelect").value;
-      fetchPlaylist(`${BASE_IPTV_ORG}/categories/${cat}.m3u`, document.getElementById("scanCatBtn"));
-    }
-
-    function getFiltered() {
-      const key = document.getElementById("searchInput").value.toLowerCase().trim();
-      const re = (mode === "sport" && sportFilterRegex) ? new RegExp(sportFilterRegex, "i") : null;
-
-      return getActiveList().filter(ch => {
-        const matchCat = currentCategory === "Semua" || ch.category === currentCategory;
-        const matchKey = ch.name.toLowerCase().includes(key) || ch.category.toLowerCase().includes(key);
-        const matchSport = !re || re.test(ch.name) || re.test(ch.category);
-        return matchCat && matchKey && matchSport;
-      });
-    }
-
-    function renderCategories() {
-      const bar = document.getElementById("categoryBar");
-      const cats = ["Semua", ...new Set(getActiveList().map(c => c.category))];
-      bar.innerHTML = cats.map(c =>
-        `<button class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="selectCat('${c.replace(/'/g, "\\'")}')">${c}</button>`
-      ).join("");
-    }
-
-    function selectCat(c) {
-      currentCategory = c;
-      renderCategories();
-      renderChannels();
-    }
-
-    function renderChannels() {
-      const listEl = document.getElementById("channelList");
-      const filtered = getFiltered();
-      document.getElementById("channelCount").textContent = `${filtered.length} saluran`;
-      document.getElementById("clearFavBtn").style.display = mode === "fav" && favorites.length > 0 ? "inline-flex" : "none";
-
-      if (mode === "fav" && favorites.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">Belum ada saluran favorit.<br/>Klik ikon <strong>☆</strong> pada saluran mana pun untuk menyimpannya di sini.</div>`;
-        return;
-      }
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">Saluran tidak ditemukan.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(ch => {
-        const initials = ch.name.slice(0, 2).toUpperCase();
-        const encoded = encodeURIComponent(JSON.stringify(ch));
-        const fav = isFavorite(ch.url);
-        const logoHtml = ch.logo
-          ? `<img class="ch-logo" src="${ch.logo}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div class="ch-logo-fallback" style="display:none;">${initials}</div>`
-          : `<div class="ch-logo-fallback">${initials}</div>`;
-        return `
-          <div class="channel-item ${ch.url === activeUrl ? 'active' : ''} ${deadUrls.has(ch.url) ? 'dead' : ''}"
-               onclick="playChannel(JSON.parse(decodeURIComponent('${encoded}')))">
-            ${logoHtml}
-            <div class="ch-info">
-              <div class="ch-name">${ch.name}</div>
-              <div class="ch-meta">${ch.category}${deadUrls.has(ch.url) ? ' • Offline' : ''}</div>
-            </div>
-            <button class="star-btn ${fav ? 'active' : ''}" title="${fav ? 'Hapus dari Favorit' : 'Simpan ke Favorit'}"
-                    onclick="toggleFavoriteByUrl(event, '${encoded}')">${fav ? '★' : '☆'}</button>
-          </div>`;
-      }).join("");
-    }
-
-    function playNextChannel() {
-      const filtered = getFiltered();
-      if (!filtered.length) return;
-      const idx = filtered.findIndex(c => c.url === activeUrl);
-      playChannel(filtered[(idx + 1) % filtered.length]);
-    }
-
-    function playChannel(ch) {
-      clearTimeout(skipTimer);
-      activeChannel = ch;
-      activeUrl = ch.url;
-      hideError();
-      updateFavUI();
-
-      const video = document.getElementById("videoPlayer");
-      const ytFrame = document.getElementById("ytFrame");
-      const speedPill = document.getElementById("speedIndicator");
-      const qualitySelect = document.getElementById("qualitySelect");
-      const openYtLink = document.getElementById("openYtLink");
-
-      document.getElementById("currentTitle").textContent = ch.name;
-      document.getElementById("currentDesc").textContent = `Kategori: ${ch.category}`;
-
-      if (hls) { hls.destroy(); hls = null; }
-
-      if (ch.type === "yt") {
-        video.pause();
-        video.style.display = "none";
-        qualitySelect.style.display = "none";
-        ytFrame.style.display = "block";
-        ytFrame.src = `https://www.youtube.com/embed/live_stream?channel=${ch.url}&autoplay=1&hl=id&cc_lang_pref=id&cc_load_policy=1`;
-        openYtLink.style.display = "inline-flex";
-        openYtLink.href = `https://www.youtube.com/channel/${ch.url}/live`;
-        speedPill.textContent = "Sumber: YouTube Live";
-        speedPill.className = "speed-pill fast";
-      } else {
-        ytFrame.src = "";
-        ytFrame.style.display = "none";
-        openYtLink.style.display = "none";
-        qualitySelect.style.display = "inline-block";
-        video.style.display = "block";
-
-        const useProxy = document.getElementById("corsProxyToggle").checked;
-        const streamUrl = useProxy ? `https://corsproxy.io/?${encodeURIComponent(ch.url)}` : ch.url;
-        qualitySelect.innerHTML = `<option value="-1">Kualitas: Auto</option>`;
-        speedPill.textContent = "Mengukur...";
-
-        if (Hls.isSupported()) {
-          hls = new Hls({ manifestLoadingTimeOut: 6000, fragLoadingTimeOut: 8000, startLevel: -1 });
-          hls.loadSource(streamUrl);
-          hls.attachMedia(video);
-
-          hls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
-            data.levels.forEach((lv, i) => {
-              const opt = document.createElement("option");
-              opt.value = i;
-              opt.textContent = lv.height ? `${lv.height}p` : `Level ${i + 1}`;
-              qualitySelect.appendChild(opt);
-            });
-            video.play().catch(() => {});
-          });
-
-          hls.on(Hls.Events.FRAG_LOADED, (e, data) => {
-            const s = data.frag.stats;
-            if (!s) return;
-            const sec = (s.loading.end - s.loading.start) / 1000;
-            if (sec > 0 && s.total > 0) {
-              const mbps = (s.total * 8) / sec / 1_000_000;
-              speedPill.textContent = mbps >= 1 ? `${mbps.toFixed(1)} Mbps` : `${Math.round(mbps * 1000)} Kbps`;
-              speedPill.className = mbps >= 1 ? "speed-pill fast" : "speed-pill slow";
-            }
-          });
-
-          hls.on(Hls.Events.ERROR, (e, data) => {
-            if (data.fatal) {
-              if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls.recoverMediaError(); return; }
-              deadUrls.add(ch.url);
-              renderChannels();
-              if (document.getElementById("autoSkipToggle").checked) {
-                showError(`"${ch.name}" offline/CORS. Pindah otomatis...`);
-                skipTimer = setTimeout(playNextChannel, 1500);
-              } else {
-                showError(`"${ch.name}" gagal dimuat. Coba aktifkan Anti-CORS Proxy.`);
-              }
-            }
-          });
-        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = streamUrl;
-          video.play().catch(() => {});
-        }
-      }
-      renderChannels();
-    }
-
-    function changeQuality(lv) { if (hls) hls.currentLevel = parseInt(lv, 10); }
-    function toggleFullscreen() {
-      const el = document.getElementById("playerContainer");
-      document.fullscreenElement ? document.exitFullscreen?.() : el.requestFullscreen?.();
-    }
-    function showError(msg) {
-      const el = document.getElementById("errorBanner");
-      el.textContent = msg; el.style.display = "block";
-    }
-    function hideError() { document.getElementById("errorBanner").style.display = "none"; }
-
-    updateFavUI();
-    renderCategories();
-    renderChannels();
-    playChannel(officialChannels[0]);
-  </script>
+  <div id="status" class="status">Memuat daftar saluran…</div>
+</section>
+<aside class="side">
+ <section class="panel">
+  <input id="search" class="search" type="search" placeholder="Cari saluran…" autocomplete="off">
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-cat="Semua">Semua</button>
+    <button class="tab" data-cat="Sports">Sports</button>
+    <button class="tab" data-cat="News">News</button>
+    <button class="tab" data-cat="Entertainment">Entertainment</button>
+    <button class="tab" data-cat="Public">Public</button>
+    <button class="tab" data-cat="Favorites">Favorit</button>
+  </div>
+  <div class="list-head"><b>Daftar saluran</b><span class="muted" id="count">0 saluran</span></div>
+  <div class="channel-list" id="channelList"><div class="empty">Mengambil daftar saluran…</div></div>
+ </section>
+</aside>
+</main>
+<div class="foot">Sumber daftar saluran: IPTV-org. Ketersediaan, kualitas, dan izin pemutaran setiap stream bergantung pada penyedia masing-masing. Aplikasi ini tidak menggunakan proxy CORS. Gunakan hanya siaran yang memang tersedia secara publik dan diizinkan untuk ditonton/disematkan.</div>
+<script>
+(() => {
+'use strict';
+const PLAYLIST_URLS = [
+ 'https://iptv-org.github.io/iptv/index.m3u',
+ 'https://raw.githubusercontent.com/iptv-org/iptv/master/index.m3u'
+];
+const $ = id => document.getElementById(id);
+const video=$('video'), list=$('channelList'), status=$('status');
+let channels=[], visible=[], current=null, currentIndex=-1, hls=null, activeCat='Semua', retryTimer=null, failureCount=0;
+const favorites=new Set(JSON.parse(localStorage.getItem('liveTvFavorites')||'[]'));
+const clean=s=>(s||'').replace(/^"|"$/g,'').trim();
+function setStatus(msg,type=''){status.textContent=msg;status.className='status '+type}
+function parseM3U(text){
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/);const out=[];let meta=null;
+ for(const raw of lines){const line=raw.trim();if(!line)continue;
+  if(line.startsWith('#EXTINF:')){
+   const nameMatch=line.match(/,(.*)$/);const attr={};for(const m of line.matchAll(/([\w-]+)="([^"]*)"/g))attr[m[1].toLowerCase()]=m[2];
+   meta={name:clean(nameMatch?.[1])||'Saluran tanpa nama',logo:attr['tvg-logo']||'',group:attr['group-title']||'Lainnya',country:attr['tvg-country']||''};
+  }else if(!line.startsWith('#')&&meta&&/^https?:\/\//i.test(line)){
+   out.push({...meta,url:line,id:line});meta=null;
+  }
+ }
+ return out;
+}
+async function loadPlaylist(){
+ setStatus('Mengambil daftar saluran…');
+ for(const url of PLAYLIST_URLS){
+  try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const txt=await r.text();const parsed=parseM3U(txt);if(parsed.length<1)throw Error('Playlist kosong');channels=parsed;render();setStatus('Berhasil memuat '+channels.length+' saluran. Pilih saluran untuk menonton.','ok');return}catch(e){console.warn('Playlist gagal:',url,e)}
+ }
+ list.innerHTML='<div class="empty">Daftar saluran belum dapat dimuat. Periksa koneksi internet lalu tekan Coba muat ulang.</div>';
+ setStatus('Gagal mengambil playlist. Sumber daftar sedang tidak terjangkau atau diblokir jaringan.','error');
+}
+function categoryMatch(ch,cat){
+ const g=(ch.group||'').toLowerCase();
+ if(cat==='Semua')return true;
+ if(cat==='Favorites')return favorites.has(ch.id);
+ if(cat==='Sports')return /sport|sports/.test(g);
+ if(cat==='News')return /news/.test(g);
+ if(cat==='Entertainment')return /entertainment|movie|series/.test(g);
+ if(cat==='Public')return /public|general|education/.test(g);
+ return g===cat.toLowerCase();
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase();
+ visible=channels.filter(c=>categoryMatch(c,activeCat)&&(!q||c.name.toLowerCase().includes(q)||c.group.toLowerCase().includes(q)));
+ $('count').textContent=visible.length+' saluran';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.cat===activeCat));
+ if(!visible.length){list.innerHTML='<div class="empty">Tidak ada saluran yang cocok.</div>';return}
+ list.innerHTML='';
+ const frag=document.createDocumentFragment();
+ visible.slice(0,800).forEach(ch=>{
+  const row=document.createElement('div');row.className='channel'+(current?.id===ch.id?' active':'');
+  const logo=document.createElement('div');logo.className='ch-logo';
+  if(ch.logo){const img=document.createElement('img');img.loading='lazy';img.referrerPolicy='no-referrer';img.src=ch.logo;img.onerror=()=>{logo.textContent='TV'};logo.append(img)}else logo.textContent='TV';
+  const info=document.createElement('div');info.className='ch-info';const b=document.createElement('b');b.textContent=ch.name;const sm=document.createElement('small');sm.textContent=ch.group;info.append(b,sm);
+  const fav=document.createElement('button');fav.className='fav';fav.title='Favorit';fav.textContent=favorites.has(ch.id)?'★':'☆';fav.addEventListener('click',e=>{e.stopPropagation();toggleFavorite(ch);});
+  row.append(logo,info,fav);row.addEventListener('click',()=>playChannel(ch));frag.append(row);
+ });list.append(frag);
+}
+function toggleFavorite(ch){
+ if(favorites.has(ch.id))favorites.delete(ch.id);else favorites.add(ch.id);
+ localStorage.setItem('liveTvFavorites',JSON.stringify([...favorites]));
+ $('favoriteCurrent').textContent=current&&favorites.has(current.id)?'★ Favorit':'☆ Favorit';render();
+}
+function clearPlayer(){if(hls){hls.destroy();hls=null}video.pause();video.removeAttribute('src');video.load();clearTimeout(retryTimer);$('quality').innerHTML='<option value="-1">Kualitas: Otomatis</option>'}
+function playChannel(ch){
+ current=ch;currentIndex=channels.findIndex(x=>x.id===ch.id);failureCount=0;clearPlayer();
+ $('currentName').textContent=ch.name;$('currentCategory').textContent='Kategori: '+ch.group;
+ $('favoriteCurrent').textContent=favorites.has(ch.id)?'★ Favorit':'☆ Favorit';$('overlay').classList.add('hidden');render();
+ setStatus('Menghubungkan ke '+ch.name+'…');
+ const url=ch.url;
+ if(video.canPlayType('application/vnd.apple.mpegurl')){
+  video.src=url;video.play().then(()=>setStatus('Sedang memutar '+ch.name,'ok')).catch(e=>setStatus('Tekan tombol Play pada pemutar. Jika tetap gagal, sumber mungkin tidak mendukung pemutaran di browser ini.','error'));
+ }else if(window.Hls&&Hls.isSupported()){
+  hls=new Hls({enableWorker:true,lowLatencyMode:false,backBufferLength:30,maxBufferLength:30,manifestLoadingTimeOut:20000,manifestLoadingMaxRetry:2,levelLoadingTimeOut:20000,fragLoadingTimeOut:30000});
+  hls.loadSource(url);hls.attachMedia(video);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>{
+   const levels=hls.levels||[];$('quality').innerHTML='<option value="-1">Kualitas: Otomatis</option>';
+   levels.forEach((lv,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(lv.height?lv.height+'p':Math.round(lv.bitrate/1000)+' kbps');$('quality').append(o)});
+   video.play().then(()=>setStatus('Sedang memutar '+ch.name,'ok')).catch(()=>setStatus('Stream siap. Tekan Play untuk memulai.','ok'));
+  });
+  hls.on(Hls.Events.ERROR,(_,data)=>{
+   if(!data.fatal){if(data.details==='bufferStalledError')setStatus('Menunggu data video…');return}
+   if(data.type===Hls.ErrorTypes.NETWORK_ERROR&&failureCount<1){failureCount++;setStatus('Koneksi stream terputus. Mencoba menyambungkan ulang…');hls.startLoad();return}
+   if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&failureCount<2){failureCount++;setStatus('Memulihkan pemutar video…');hls.recoverMediaError();return}
+   handleFailure('Stream tidak dapat diputar ('+(data.details||'kesalahan pemutaran')+'). Bisa jadi sumber offline atau membatasi akses lintas domain.');
+  });
+ }else{setStatus('Browser ini tidak mendukung HLS. Coba gunakan Chrome versi terbaru.','error');return}
+}
+function handleFailure(msg){
+ setStatus(msg,'error');
+ if($('autoSkip').checked){setStatus(msg+' Mencari saluran berikutnya…','error');retryTimer=setTimeout(()=>playNext(),1800)}
+}
+function playNext(){
+ if(!channels.length)return;
+ const start=currentIndex<0?0:currentIndex;
+ for(let i=1;i<=channels.length;i++){const ch=channels[(start+i)%channels.length];if(ch.id!==current?.id){playChannel(ch);return}}
+}
+$('retry').addEventListener('click',()=>current?playChannel(current):loadPlaylist());
+$('next').addEventListener('click',playNext);
+$('favoriteCurrent').addEventListener('click',()=>current&&toggleFavorite(current));
+$('quality').addEventListener('change',e=>{if(hls)hls.currentLevel=Number(e.target.value)});
+$('search').addEventListener('input',render);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(!b)return;activeCat=b.dataset.cat;render()});
+video.addEventListener('playing',()=>{if(current)setStatus('Sedang memutar '+current.name,'ok')});
+video.addEventListener('waiting',()=>setStatus('Buffering… menunggu data video'));
+video.addEventListener('error',()=>{if(current&&video.error)handleFailure('Pemutar mengalami kesalahan. Sumber mungkin offline atau format tidak didukung.')});
+loadPlaylist();
+})();
+</script>
 </body>
 </html>
